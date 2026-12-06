@@ -6,9 +6,28 @@
 schema = 1
 
 # What a fresh install uses. It must have a verified bundle below.
-recommended_proton = "ge:GE-Proton11-14"
+recommended_proton = "ge:GE-Proton11-17"
 
-# The recommended recipe on GE-Proton11-14: TLS client-certificate fixes
+# The recommended recipe on GE-Proton11-17, the same ingredients as on
+# 11-14: TLS client-certificate fixes (secur32, crypt32, rsaenh from
+# upstream Wine 11.15, commit e99fc2f7) and msvcrt from GE-Proton11-17's
+# own Wine (Valve 66fd96e3) with the _wtempnam fix for yt-dlp.
+# Tested end to end in VR (WiVRn, RTX 4070 Laptop), two sessions of 15
+# and 44 min: sign-in, 3 worlds, YouTube (18 of 19 videos, HLS and
+# progressive; the one failure was a single progressive link).
+[[bundle]]
+id = "unilux-ge11-17-1"
+title = "Unilux bundle for GE-Proton11-17"
+archive_format = 2
+url = "https://github.com/Zutyosh/Unilux/releases/download/patches-recommended-ge-GE-Proton11-17-1/unilux-ge-GE-Proton11-17-eb2ba70ac75bd0c8.tar.gz"
+sha256 = "88f931bf41fa34812376d868ff81493787e67f120c37a4e1429aa6f92a892f21"
+series = ["upstream", "proton"]
+# Only 11-17: its msvcrt is built from that tag's Wine.
+targets = [
+  { proton = "ge:GE-Proton11-17", status = "verified" },
+]
+
+# The previous recommended recipe, on GE-Proton11-14: TLS client-certificate fixes
 # (secur32, crypt32, rsaenh from upstream Wine 11.15, commit e99fc2f7) and
 # msvcrt from GE-Proton11-14's own Wine with the _wtempnam fix, without
 # which the PyInstaller-built yt-dlp.exe Somnium 3.2.0 pins cannot start.

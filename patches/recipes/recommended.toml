@@ -18,4 +18,8 @@ description = "Built for the latest GE-Proton: sign-in fix, yt-dlp fix, launcher
 # Somnium 3.2.0 pins a yt-dlp.exe built with PyInstaller 6.22.3, which
 # Wine's _wtempnam() breaks; pyinstaller-tempnam ships msvcrt
 # rebuilt from the Proton's own tree with that one fix.
+# GE-Proton11-15 to 11-17 change none of this: no schannel fix, the same
+# _wtempnam(), no wintab change. 11-15 brought shader miscompiles
+# (dxbc-spirv, GE #1044) fixed in 11-16, and a service-account change
+# reverted in 11-17, so 11-17 is the one to build on.
 ingredients = ["tls-client-certs", "pyinstaller-tempnam", "no-wintab"]
