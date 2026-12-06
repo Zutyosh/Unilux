@@ -134,10 +134,13 @@ impl BuildPlan {
         match self.engine {
             Engine::Host => None,
             e => Some(
+                // Docker only looks for a Dockerfile; name the file.
                 CommandSpec::new(e.bin())
                     .arg("build")
                     .arg("-t")
                     .arg(IMAGE)
+                    .arg("-f")
+                    .arg(context.join("Containerfile").display().to_string())
                     .arg(context.display().to_string()),
             ),
         }
@@ -233,6 +236,16 @@ mod tests {
         assert!(c.args.contains(&"SERIES=upstream proton".to_string()));
         assert!(c.args.contains(&"/p:/patches:ro,Z".to_string()));
         assert_eq!(c.args.last().unwrap(), IMAGE);
+    }
+
+    #[test]
+    fn image_command_names_the_containerfile() {
+        let c = plan(Engine::Docker).image_command(Path::new("/t")).unwrap();
+        assert_eq!(c.program, PathBuf::from("docker"));
+        assert_eq!(
+            c.args,
+            ["build", "-t", IMAGE, "-f", "/t/Containerfile", "/t"]
+        );
     }
 
     #[test]

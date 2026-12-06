@@ -30,10 +30,11 @@ patches = [
 ]
 dlls = ["secur32", "crypt32", "rsaenh"]
 unix_libs = ["secur32", "crypt32"]
-# Still missing in GE-Proton11-14's Wine (no SECPKG_ATTR_ISSUER_LIST_EX in
+# Still missing in GE-Proton11-17's Wine (no SECPKG_ATTR_ISSUER_LIST_EX in
 # schannel.c). These DLLs replace GE's whole, so GE's own crypt32/secur32
-# hotfixes (pfx, chain engine, SECBUFFER_MISSING) are not in the game's
-# prefix while this ingredient is on.
+# hotfixes (pfx, chain engine, SECBUFFER_MISSING, 11-17's crypt32-wc3
+# chain engine config) are not in the game's prefix while this ingredient
+# is on.
 
 [[ingredient]]
 id = "pyinstaller-tempnam"
@@ -43,7 +44,8 @@ kind = "patch"
 base = "proton"
 patches = ["ge/0006-msvcrt-Keep-the-whole-prefix-in-_wtempnam.patch"]
 dlls = ["msvcrt"]
-# Skipped once the Proton's Wine keeps the whole prefix itself.
+# Skipped once the Proton's Wine keeps the whole prefix itself. Still
+# needed on GE-Proton11-17: Valve's Wine 66fd96e3 has the same _wtempnam().
 superseded_if = [{ file = "dlls/msvcrt/file.c", lacks = "TODO: use whole prefix" }]
 
 [[ingredient]]

@@ -173,6 +173,10 @@ mod tests {
         let m = e.resolve(&ProtonId::new("ge", "GE-Proton11-14"));
         assert_eq!(m[0].bundle.id, "unilux-ge11-14-1", "msvcrt for yt-dlp");
         assert_eq!(m[0].status, TargetStatus::Verified);
+        let m = e.resolve(&ProtonId::new("ge", "GE-Proton11-17"));
+        assert_eq!(m[0].bundle.id, "unilux-ge11-17-1");
+        assert_eq!(m[0].status, TargetStatus::Verified);
+        assert_eq!(e.recommended_proton, "ge:GE-Proton11-17");
         assert!(c.resolve(&ProtonId::new("ge", "GE-Proton10-4")).is_empty());
         assert!(
             c.resolve(&ProtonId::new("cachyos", "cachyos-11.0-20261015-slr"))
