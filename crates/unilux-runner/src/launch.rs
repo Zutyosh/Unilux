@@ -165,7 +165,7 @@ impl Launcher {
         if let Err(e) = crate::registry::apply(&self.prefix()) {
             self.notice(
                 Severity::Warn,
-                format!("Could not set the launcher's rendering in the prefix registry: {e}"),
+                format!("Could not write the launcher's settings in the prefix registry: {e}"),
             );
         }
         self.notice(

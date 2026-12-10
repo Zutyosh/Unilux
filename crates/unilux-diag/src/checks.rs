@@ -80,6 +80,7 @@ pub const FINDING_IDS: &[&str] = &[
     "game-running",
     "github-unreachable",
     "immutable-distro",
+    "launcher-notifications",
     "log-certificate",
     "log-container",
     "log-openxr",
@@ -243,6 +244,8 @@ pub struct DiagContext {
     pub github_reachable: Option<bool>,
     /// Tail of launch.log.
     pub launch_log: Vec<String>,
+    /// Tail of the Somnium launcher's own log, inside the prefix.
+    pub launcher_log: Vec<String>,
     /// Frame pacing of the last recorded session.
     pub last_perf: Option<Perf>,
     /// Video opens and failures of the last recorded session.
@@ -305,6 +308,10 @@ pub const CHECKS: &[Check] = &[
     Check {
         id: "launch_log",
         run: launch_log,
+    },
+    Check {
+        id: "launcher_log",
+        run: launcher_log,
     },
     Check {
         id: "vr_perf",
@@ -574,6 +581,14 @@ const LOG_PATTERNS: &[(&str, &str, Severity)] = &[
     ("pressure-vessel-wrap: E:", "log-container", Severity::Error),
 ];
 
+/// Known crash signatures in the Somnium launcher's own log. Wine does not
+/// register the WinRT toast classes, so a Windows notification kills it.
+const LAUNCHER_PATTERNS: &[(&str, &str, Severity)] = &[(
+    "REGDB_E_CLASSNOTREG",
+    "launcher-notifications",
+    Severity::Error,
+)];
+
 fn vr_perf(ctx: &DiagContext) -> Vec<Finding> {
     let mut out = Vec::new();
     let t = &ctx.system.vr_tuning;
@@ -724,28 +739,37 @@ fn video(ctx: &DiagContext) -> Vec<Finding> {
 }
 
 fn launch_log(ctx: &DiagContext) -> Vec<Finding> {
-    let mut out = Vec::new();
-    for (needle, id, sev) in LOG_PATTERNS {
-        let hits: Vec<&String> = ctx
-            .launch_log
-            .iter()
-            .filter(|l| l.contains(needle))
-            .collect();
-        if let Some(first) = hits.first() {
-            let mut f = Finding::new("launch_log", id, *sev)
-                .advised()
-                .evidence(format!(
-                    "{} matching lines, first: {}",
-                    hits.len(),
-                    first.trim()
-                ));
-            if needle.starts_with("SEC_E") || needle.starts_with("certificate") {
-                f = f.fix(FixId::Repair);
-            }
-            out.push(f);
+    let mut out = scan("launch_log", &ctx.launch_log, LOG_PATTERNS);
+    for f in &mut out {
+        if matches!(f.id, "log-tls" | "log-certificate") {
+            f.fix = Some(FixId::Repair);
         }
     }
     out
+}
+
+fn launcher_log(ctx: &DiagContext) -> Vec<Finding> {
+    scan("launcher_log", &ctx.launcher_log, LAUNCHER_PATTERNS)
+}
+
+/// One advised finding per pattern that matches, with the first matching line.
+fn scan(
+    check: &'static str,
+    lines: &[String],
+    patterns: &[(&str, &'static str, Severity)],
+) -> Vec<Finding> {
+    patterns
+        .iter()
+        .filter_map(|(needle, id, sev)| {
+            let hits: Vec<&String> = lines.iter().filter(|l| l.contains(needle)).collect();
+            let first = hits.first()?;
+            Some(Finding::new(check, id, *sev).advised().evidence(format!(
+                "{} matching lines, first: {}",
+                hits.len(),
+                first.trim()
+            )))
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -832,6 +856,7 @@ mod tests {
             processes: vec![],
             github_reachable: Some(true),
             launch_log: vec![],
+            launcher_log: vec![],
             last_perf: None,
             last_video: None,
             exists: Box::new(move |p: &Path| set.contains(p)),
@@ -985,6 +1010,20 @@ mod tests {
     }
 
     #[test]
+    fn launcher_toast_crash() {
+        let v = launcher_log(&ctx(&[], |c| {
+            c.launcher_log = vec![
+                "INFO | started".into(),
+                "EXCEPTION | 975 [Exception]: Dispatcher Unhandled Inner Exception. | 0x80040154 (REGDB_E_CLASSNOTREG)".into(),
+            ]
+        }));
+        assert_eq!(ids(&v), [("launcher_log", Severity::Error)]);
+        assert_eq!(v[0].id, "launcher-notifications");
+        assert_eq!(v[0].fix, None);
+        assert!(launcher_log(&ctx(&[], |c| c.launcher_log = vec!["fine".into()])).is_empty());
+    }
+
+    #[test]
     fn swap_and_video() {
         let perf = |gb| Perf {
             swap_peak_gb: gb,
@@ -1125,6 +1164,10 @@ mod tests {
                 c.launch_log = LOG_PATTERNS
                     .iter()
                     .map(|(needle, ..)| format!("0024:{needle} here"))
+                    .collect();
+                c.launcher_log = LAUNCHER_PATTERNS
+                    .iter()
+                    .map(|(needle, ..)| format!("EXCEPTION | 975 [Exception]: Dispatcher Unhandled Inner Exception. | 0x80040154 ({needle})"))
                     .collect();
             }),
             ctx(&[], |c| {

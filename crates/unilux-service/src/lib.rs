@@ -64,6 +64,10 @@ pub struct FixOutcome {
     pub message: String,
 }
 
+/// The Somnium launcher's own log, relative to the prefix.
+const LAUNCHER_LOG: &str =
+    "drive_c/users/steamuser/AppData/Local/Temp/Somnium Space Ltd/logs/launcher_output_log.log";
+
 struct Inner {
     paths: Paths,
     config: RwLock<Config>,
@@ -448,13 +452,17 @@ impl Service {
         let patch_match = proton
             .as_ref()
             .and_then(|p| self.catalog_now().resolve(p).first().map(|m| m.status));
-        let launch_log = std::fs::read_to_string(self.inner.paths.launch_log())
-            .map(|t| {
-                let lines: Vec<String> = t.lines().map(str::to_string).collect();
-                let skip = lines.len().saturating_sub(2000);
-                lines.into_iter().skip(skip).collect()
-            })
-            .unwrap_or_default();
+        let tail = |p: &std::path::Path| {
+            std::fs::read_to_string(p)
+                .map(|t| {
+                    let lines: Vec<String> = t.lines().map(str::to_string).collect();
+                    let skip = lines.len().saturating_sub(2000);
+                    lines.into_iter().skip(skip).collect()
+                })
+                .unwrap_or_default()
+        };
+        let launch_log = tail(&self.inner.paths.launch_log());
+        let launcher_log = tail(&self.prefix().join(LAUNCHER_LOG));
         let last = self.sessions().into_iter().next();
         DiagContext {
             paths: self.inner.paths.clone(),
@@ -470,6 +478,7 @@ impl Service {
             processes: self.processes(),
             github_reachable: network,
             launch_log,
+            launcher_log,
             last_perf: last.as_ref().and_then(|s| s.report.perf),
             last_video: last.as_ref().map(|s| s.report.video),
             exists: Box::new(|p| p.exists()),

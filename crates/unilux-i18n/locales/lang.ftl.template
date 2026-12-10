@@ -421,6 +421,8 @@ finding-github-unreachable-title = {""}
 finding-immutable-distro-advice = {""}
 # Variables: $distro
 finding-immutable-distro-title = {""}
+finding-launcher-notifications-advice = {""}
+finding-launcher-notifications-title = {""}
 finding-log-certificate-advice = {""}
 finding-log-certificate-title = {""}
 finding-log-container-advice = {""}
