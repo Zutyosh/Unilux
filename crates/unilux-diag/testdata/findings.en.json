@@ -381,6 +381,18 @@
     "fix": null
   },
   {
+    "check": "launcher_log",
+    "id": "launcher-notifications",
+    "args": [],
+    "severity": "error",
+    "title": "The Somnium launcher crashes on Windows notifications",
+    "evidence": [
+      "1 matching lines, first: EXCEPTION | 975 [Exception]: Dispatcher Unhandled Inner Exception. | 0x80040154 (REGDB_E_CLASSNOTREG)"
+    ],
+    "advice": "Wine cannot show Windows notifications, so the launcher quits when it tries. Unilux turns them off before each launch; if it still crashes, turn off \"Show Windows notifications\" in the launcher settings.",
+    "fix": null
+  },
+  {
     "check": "vr_perf",
     "id": "compositor-not-realtime",
     "args": [
