@@ -438,6 +438,7 @@ nav-back = Back
 nav-settings = Settins
 play = Play
 play-flat = Desktop mode
+play-images = Pictures
 play-install = Install
 play-repair = Sort
 play-running = Rinnin
