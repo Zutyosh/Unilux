@@ -42,12 +42,6 @@ pub fn apply(prefix: &Path) -> Result<bool> {
     }
 }
 
-/// `text` with WPF software rendering on, or None when it already is.
-#[cfg(test)]
-fn software_wpf(text: &str) -> Option<String> {
-    set(text, AVALON, SOFTWARE_WPF)
-}
-
 /// `text` with `line` in `section`, or None when it already is there.
 /// Replaces the value of the same name, or adds the section.
 fn set(text: &str, section: &str, line: &str) -> Option<String> {
@@ -94,11 +88,11 @@ mod tests {
 
     #[test]
     fn adds_the_key_once() {
-        let once = software_wpf(BASE).unwrap();
+        let once = set(BASE, AVALON, SOFTWARE_WPF).unwrap();
         assert!(once.starts_with(BASE));
         assert!(once.contains("[Software\\\\Microsoft\\\\Avalon.Graphics] "));
         assert!(once.ends_with("\n\"DisableHWAcceleration\"=dword:00000001\n"));
-        assert_eq!(software_wpf(&once), None);
+        assert_eq!(set(&once, AVALON, SOFTWARE_WPF), None);
     }
 
     #[test]
@@ -106,12 +100,12 @@ mod tests {
         let off = format!(
             "{BASE}\n[Software\\\\Microsoft\\\\Avalon.Graphics] 1\n#time=2\n\"DisableHWAcceleration\"=dword:00000000\n\"Other\"=dword:00000001\n\n[Software\\\\Next] 1\n"
         );
-        let on = software_wpf(&off).unwrap();
+        let on = set(&off, AVALON, SOFTWARE_WPF).unwrap();
         assert_eq!(on, off.replace("dword:00000000", "dword:00000001"));
         let bare = format!(
             "{BASE}\n[Software\\\\Microsoft\\\\Avalon.Graphics] 1\n#time=2\n\n[Software\\\\Next] 1\n"
         );
-        let on = software_wpf(&bare).unwrap();
+        let on = set(&bare, AVALON, SOFTWARE_WPF).unwrap();
         assert!(
             on.contains("#time=2\n\"DisableHWAcceleration\"=dword:00000001\n\n[Software\\\\Next]")
         );
