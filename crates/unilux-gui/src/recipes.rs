@@ -83,7 +83,7 @@ fn fix_count(n: usize) -> String {
 }
 
 fn open_url(url: &str) {
-    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+    let _ = crate::widgets::open(url);
 }
 
 fn copy(mut ui: Ui, text: String) {

@@ -441,6 +441,7 @@ nav-back = Retour
 nav-settings = Réglages
 play = Jouer
 play-flat = Mode bureau
+play-images = Images
 play-install = Installer
 play-repair = Réparer
 play-running = En cours

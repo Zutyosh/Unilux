@@ -8,10 +8,12 @@ use unilux_service::{LaunchOpts, Status};
 use crate::i18n::t;
 use crate::state::{Screen, Ui};
 use crate::theme::{RADIUS_PILL, T, alpha, size, space};
-use crate::widgets::{Icon, muted, percent, settings_icon};
+use crate::widgets::{Icon, muted, open, percent, settings_icon};
 use crate::{app, svc};
 
 const MAIN_W: f32 = 240.;
+/// Where Somnium saves photos, inside the prefix.
+const PICTURES: &str = "drive_c/users/steamuser/Pictures";
 
 #[derive(PartialEq)]
 pub struct LauncherScreen(pub Ui);
@@ -279,6 +281,33 @@ fn round_button(icon: impl IntoElement) -> Button {
         .child(icon)
 }
 
+/// A pill beside the main button: icon and a short label, quieter than Play.
+fn pill_button(icon: Icon, text: &str) -> Button {
+    round_button(
+        rect()
+            .horizontal()
+            .cross_align(Alignment::Center)
+            .spacing(space::S)
+            .child(icon.view(18., T.text))
+            .child(
+                label()
+                    .text(text.to_string())
+                    .font_size(size::BODY)
+                    .font_weight(FontWeight::MEDIUM)
+                    .color(T.text),
+            ),
+    )
+    .padding((14., 20.))
+}
+
+/// Opens the prefix's Pictures folder, creating it on first use.
+fn open_pictures(mut ui: Ui, prefix: &std::path::Path) {
+    let dir = prefix.join(PICTURES);
+    if let Err(e) = std::fs::create_dir_all(&dir).and_then(|()| open(&dir)) {
+        ui.error.set(Some(format!("{}: {e}", dir.display())));
+    }
+}
+
 fn actions(mut ui: Ui, st: &Status) -> impl IntoElement {
     let busy = st.operation.is_some();
     let needs_repair = st.proton.is_none() || st.patches.as_ref().is_none_or(|p| !p.intact);
@@ -321,6 +350,10 @@ fn actions(mut ui: Ui, st: &Status) -> impl IntoElement {
                     |_| {},
                 )
             })
+        }))
+        .maybe_child(st.installed.then(|| {
+            let prefix = st.prefix.clone();
+            pill_button(Icon::Image, t("play-images")).on_press(move |_| open_pictures(ui, &prefix))
         }))
         .child(round_button(settings_icon()).on_press(move |_| ui.screen.set(Screen::Settings)))
 }

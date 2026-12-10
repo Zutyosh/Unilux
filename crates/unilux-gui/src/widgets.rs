@@ -65,6 +65,7 @@ pub enum Icon {
     Play,
     Wrench,
     Monitor,
+    Image,
 }
 
 impl Icon {
@@ -83,6 +84,9 @@ impl Icon {
             Icon::Monitor => {
                 r#"<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>"#
             }
+            Icon::Image => {
+                r#"<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>"#
+            }
         }
     }
 
@@ -97,6 +101,14 @@ impl Icon {
             .width(Size::px(px))
             .height(Size::px(px))
     }
+}
+
+/// Opens a folder or URL with the desktop's default handler.
+pub fn open(target: impl AsRef<std::ffi::OsStr>) -> std::io::Result<()> {
+    std::process::Command::new("xdg-open")
+        .arg(target)
+        .spawn()
+        .map(drop)
 }
 
 /// Sliders icon for Settings.
