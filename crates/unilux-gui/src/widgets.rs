@@ -103,12 +103,12 @@ impl Icon {
     }
 }
 
-/// Opens a folder or URL with the desktop's default handler.
+/// Opens a folder or URL with the desktop's default handler. A thread waits
+/// for xdg-open so it does not linger as a zombie.
 pub fn open(target: impl AsRef<std::ffi::OsStr>) -> std::io::Result<()> {
-    std::process::Command::new("xdg-open")
-        .arg(target)
-        .spawn()
-        .map(drop)
+    let mut child = std::process::Command::new("xdg-open").arg(target).spawn()?;
+    std::thread::spawn(move || child.wait());
+    Ok(())
 }
 
 /// Sliders icon for Settings.
